@@ -39,6 +39,23 @@ jobs:
       - run: npx cap add android
       - run: npx capacitor-assets generate --android
       - run: npx cap sync android
+      - name: Fixed signing key and rising version number
+        run: |
+          set -e
+          test -f signing/debug.keystore
+          cat >> android/app/build.gradle <<EOF
+          android {
+              signingConfigs {
+                  debug {
+                      storeFile file("$PWD/signing/debug.keystore")
+                      storePassword "android"
+                      keyAlias "androiddebugkey"
+                      keyPassword "android"
+                  }
+              }
+          }
+          EOF
+          sed -i "s/versionCode [0-9][0-9]*/versionCode $((1000 + ${{ github.run_number }}))/" android/app/build.gradle
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
